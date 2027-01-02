@@ -6,10 +6,12 @@ name: Terraform
       - "main"
     paths:
       - "terraform/**"
+      - ".python-version"
       - ".github/workflows/terraform.yaml"
   pull_request:
     paths:
       - "terraform/**"
+      - ".python-version"
       - ".github/workflows/terraform.yaml"
 
 jobs:
