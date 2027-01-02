@@ -10,6 +10,14 @@ _MAX_MESSAGE_LEN = 4096
 _TRUNCATION_SUFFIX = "…"
 
 
+class BroadcastError(Exception):
+    """Raised after a broadcast finishes if any chat failed to receive it."""
+
+    def __init__(self, failed_chat_ids: list[int]):
+        self.failed_chat_ids = tuple(failed_chat_ids)
+        super().__init__(f"Telegram delivery failed for {len(failed_chat_ids)} chat(s)")
+
+
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *_args, **_kwargs):
         return None
@@ -54,8 +62,13 @@ def send_message(token: str, chat_id: int, text: str, *, timeout: float = 5.0) -
 
 
 def broadcast(token: str, chat_ids: list[int], text: str) -> None:
+    failed_chat_ids = []
     for chat_id in chat_ids:
         try:
             send_message(token, chat_id, text)
         except (urllib.error.HTTPError, urllib.error.URLError):
-            continue
+            failed_chat_ids.append(chat_id)
+
+    if failed_chat_ids:
+        logger.error("Telegram broadcast failed for %s of %s chat(s)", len(failed_chat_ids), len(chat_ids))
+        raise BroadcastError(failed_chat_ids)

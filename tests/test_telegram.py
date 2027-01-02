@@ -74,19 +74,40 @@ def test_broadcast_continues_after_per_chat_failure():
         return _Resp()
 
     with patch.object(telegram._OPENER, "open", side_effect=fake_open):
-        telegram.broadcast("token", [111, 222, 333], "hello")
+        try:
+            telegram.broadcast("token", [111, 222, 333], "hello")
+        except telegram.BroadcastError as error:
+            assert error.failed_chat_ids == (111,)
+        else:
+            raise AssertionError("broadcast should report the failed chat")
 
     assert len(calls) == 3
 
 
-def test_broadcast_handles_url_error():
+def test_broadcast_succeeds_when_all_chats_accept_message():
+    calls = []
+
     def fake_open(req, **_):
-        raise urllib.error.URLError("dns")
+        calls.append(req)
+        return _Resp()
 
     with patch.object(telegram._OPENER, "open", side_effect=fake_open):
         telegram.broadcast("token", [111, 222], "hello")
 
-    # No assertion needed; exits cleanly without raising.
+    assert len(calls) == 2
+
+
+def test_broadcast_reports_all_url_errors_after_attempting_every_chat():
+    def fake_open(req, **_):
+        raise urllib.error.URLError("dns")
+
+    with patch.object(telegram._OPENER, "open", side_effect=fake_open):
+        try:
+            telegram.broadcast("token", [111, 222], "hello")
+        except telegram.BroadcastError as error:
+            assert error.failed_chat_ids == (111, 222)
+        else:
+            raise AssertionError("broadcast should report failed chats")
 
 
 def test_no_redirect_handler_blocks_redirects():

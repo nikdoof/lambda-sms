@@ -4,7 +4,7 @@ from urllib.parse import urlencode
 
 import pytest
 
-from smsbot import config, handler, twilio
+from smsbot import config, handler, telegram, twilio
 
 
 @pytest.fixture(autouse=True)
@@ -91,6 +91,34 @@ def test_call_returns_reject_twiml(fake_config):
 
     assert resp["statusCode"] == 200
     assert "<Reject/>" in resp["body"]
+
+
+def test_message_returns_failure_when_telegram_broadcast_is_partially_delivered(fake_config):
+    event = _make_event(
+        "/message",
+        {"SmsMessageSid": "SM123", "From": "+1234567890", "To": "+0987654321", "Body": "hello"},
+        fake_config.twilio_auth_token,
+    )
+
+    with patch("smsbot.handler.telegram.broadcast", side_effect=telegram.BroadcastError([222])):
+        resp = handler.handler(event, None)
+
+    assert resp["statusCode"] == 502
+    assert resp["body"] == "Telegram delivery failed"
+
+
+def test_call_returns_failure_when_all_telegram_deliveries_fail(fake_config):
+    event = _make_event(
+        "/call",
+        {"CallSid": "CA123", "From": "+1234567890", "To": "+0987654321"},
+        fake_config.twilio_auth_token,
+    )
+
+    with patch("smsbot.handler.telegram.broadcast", side_effect=telegram.BroadcastError([111, 222])):
+        resp = handler.handler(event, None)
+
+    assert resp["statusCode"] == 502
+    assert resp["body"] == "Telegram delivery failed"
 
 
 def test_invalid_signature_returns_403(fake_config):
