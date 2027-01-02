@@ -67,7 +67,7 @@ Then point your Twilio number at the URLs from the module outputs:
 | Name | Description | Default |
 | --- | --- | --- |
 | `name` | Resource name. Required — must be unique within the AWS account/region. | _(required)_ |
-| `ssm_path_prefix` | Path prefix for SSM parameters. | `/smsbot` |
+| `ssm_path_prefix` | Path prefix for SSM parameters. Must contain at least one non-slash character. | `/smsbot` |
 | `kms_key_id` | KMS key for SecureString parameters. `null` uses the AWS-managed default. | `null` |
 | `log_retention_days` | CloudWatch Logs retention. | `30` |
 | `lambda_memory_mb` | Lambda memory. | `256` |
