@@ -22,6 +22,12 @@ calls are formatted as MarkdownV2 and posted to every chat ID listed in the
 `telegram/subscribers` SSM parameter. The function has no runtime dependencies
 beyond `boto3`, which is provided by the Lambda runtime.
 
+If Telegram rejects or cannot accept delivery to any configured chat, the
+webhook responds with HTTP 502 after attempting every chat. If Twilio retries a
+non-2xx webhook response, chats reached by an earlier attempt may receive the
+same notification more than once. Telegram sends are synchronous and are not
+tracked per webhook, so duplicate delivery is possible after partial success.
+
 ## Repository layout
 
 ```

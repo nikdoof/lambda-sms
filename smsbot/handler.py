@@ -39,7 +39,11 @@ def handler(event: dict, _context) -> dict:
         return _response(400, "Bad Request")
 
     text = payload.to_markdown_v2()
-    telegram.broadcast(cfg.telegram_bot_token, cfg.subscribers, text)
+    try:
+        telegram.broadcast(cfg.telegram_bot_token, cfg.subscribers, text)
+    except telegram.BroadcastError:
+        logger.exception("Telegram delivery failed for webhook %s", path)
+        return _response(502, "Telegram delivery failed")
 
     if path == "/call":
         return _twiml(_TWIML_REJECT)
