@@ -76,7 +76,7 @@ resource "aws_lambda_function" "this" {
   function_name = var.name
   description   = "Forwards Twilio message and call webhooks to Telegram."
   role          = aws_iam_role.lambda.arn
-  runtime       = "python3.13"
+  runtime       = "python${trimspace(file("${path.module}/../.python-version"))}"
   handler       = "smsbot.handler.handler"
   memory_size   = var.lambda_memory_mb
   timeout       = var.lambda_timeout_seconds
