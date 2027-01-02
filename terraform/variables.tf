@@ -9,9 +9,14 @@ variable "name" {
 }
 
 variable "ssm_path_prefix" {
-  description = "Path prefix for SSM Parameter Store entries. Parameters are created with placeholder values; populate them out-of-band (e.g. via the AWS CLI) after apply."
+  description = "Non-empty path prefix for SSM Parameter Store entries. Parameters are created with placeholder values; populate them out-of-band (e.g. via the AWS CLI) after apply."
   type        = string
   default     = "/smsbot"
+
+  validation {
+    condition     = length(trim(var.ssm_path_prefix, "/")) > 0
+    error_message = "ssm_path_prefix must contain at least one non-slash character."
+  }
 }
 
 variable "kms_key_id" {
